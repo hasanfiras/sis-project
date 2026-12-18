@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sis_user
+      POSTGRES_PASSWORD: ${SIS_DB_PASSWORD:?Set SIS_DB_PASSWORD}
+      POSTGRES_DB: sis_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sis_user -d sis_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: sis-app:1.0
+    environment:
+      SIS_DB_CONNECTION: "host=db port=5432 dbname=sis_db user=sis_user password=${SIS_DB_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_data:
