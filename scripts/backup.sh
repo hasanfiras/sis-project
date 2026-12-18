@@ -1,20 +1,17 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
 cd "$(dirname "$0")/.."
-
-if [ -z "${SIS_DB_PASSWORD:-}" ]; then
-    read -rsp "Database password: " SIS_DB_PASSWORD
-    echo
-fi
-
-export SIS_DB_PASSWORD
 
 mkdir -p backups
 
 BACKUP_FILE="backups/sis_$(date +%Y%m%d_%H%M%S).sql"
 
-docker compose exec -T db pg_dump -U sis_user -d sis_db > "$BACKUP_FILE"
+echo "Creating database backup..."
 
-echo "Backup created successfully: $BACKUP_FILE"
+docker exec sis-project-db \
+    pg_dump -U sis_user -d sis_db > "$BACKUP_FILE"
+
+echo "Backup created successfully:"
+echo "$BACKUP_FILE"
