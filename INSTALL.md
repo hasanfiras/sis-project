@@ -192,4 +192,3 @@ https://github.com/hasanfiras/sis-project
 
 Docker Hub:
 https://hub.docker.com/r/hasanfiras/sis-project-app
-
