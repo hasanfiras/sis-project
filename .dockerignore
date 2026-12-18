@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.env.*
+build/
+backups/
+logs/
+*.log
+*.zip
+.vscode/

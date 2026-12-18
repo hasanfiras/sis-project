@@ -68,3 +68,12 @@ Testing/
 .cache/
 /build/
 backups/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Application logs
+logs/
+*.log
