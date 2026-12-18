@@ -1,16 +1,20 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
-cd "$(dirname "$0")/.."
+DB_CONTAINER="sis-project-db"
+NETWORK="sis-project-net"
 
-if [ -z "${SIS_DB_PASSWORD:-}" ]; then
-    read -rsp "Database password: " SIS_DB_PASSWORD
-    echo
+echo "Stopping Student Information System..."
+
+if docker container inspect "$DB_CONTAINER" >/dev/null 2>&1; then
+    docker stop "$DB_CONTAINER"
+    docker rm "$DB_CONTAINER"
 fi
 
-export SIS_DB_PASSWORD
+if docker network inspect "$NETWORK" >/dev/null 2>&1; then
+    docker network rm "$NETWORK"
+fi
 
-docker compose down
-
-echo "Student Information System stopped successfully!"
+echo "System stopped successfully."
+echo "Database data preserved."
