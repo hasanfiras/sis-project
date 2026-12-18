@@ -83,6 +83,8 @@ jobs:
       - name: Run application integration checks
         run: bash tests/test_app.sh
 
+      - name: Run direct CLI tests
+        run: bash tests/test_cli.sh
       - name: Clean up
         if: always()
         run: |
