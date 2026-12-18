@@ -398,3 +398,24 @@ Changes are integrated through pull requests and automated testing.
 The Student Information System demonstrates the integration of C++ programming, relational databases, Linux automation, containerization, automated testing, and CI/CD practices in a functional software engineering project.
 
 The project emphasizes reliable database operations, input validation, persistent storage, and automated deployment.
+
+## Direct CLI Commands
+
+The application supports both interactive and direct CLI modes.
+
+Examples inside the configured application container:
+
+    ./build/sis --help
+    ./build/sis list
+    ./build/sis add --id 1001 --name Ali --surname Ahmed --dept CSE --email ali@example.com
+    ./build/sis update --id 1001 --email new@example.com --dept CSE
+    ./build/sis delete --id 1001
+
+Direct deletion does not request interactive confirmation.
+
+Run the direct CLI integration tests with:
+
+    bash tests/test_cli.sh
+
+The project includes 37 automated checks across validation,
+database integration, interactive application and direct CLI tests.
