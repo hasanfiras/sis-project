@@ -1,25 +1,54 @@
+
 #include <iostream>
 #include <cstdlib>
 #include <string>
 #include <pqxx/pqxx>
+#include "validation.hpp"
+#include "logger.hpp"
 
+// Add Student
 void addStudent(pqxx::connection& db) {
     std::string number, firstName, lastName, email, department;
 
     std::cout << "Student Number: ";
-    std::getline(std::cin, number);
+    if (!std::getline(std::cin, number)) return;
 
     std::cout << "First Name: ";
-    std::getline(std::cin, firstName);
+    if (!std::getline(std::cin, firstName)) return;
 
     std::cout << "Last Name: ";
-    std::getline(std::cin, lastName);
+    if (!std::getline(std::cin, lastName)) return;
 
     std::cout << "Email: ";
-    std::getline(std::cin, email);
+    if (!std::getline(std::cin, email)) return;
 
     std::cout << "Department: ";
-    std::getline(std::cin, department);
+    if (!std::getline(std::cin, department)) return;
+
+    if (!validation::validStudentNumber(number)) {
+        std::cerr << "Invalid student number!\n";
+        logger::warning("Add rejected: invalid student number");
+        return;
+    }
+
+    if (!validation::validName(firstName) ||
+        !validation::validName(lastName)) {
+        std::cerr << "Invalid student name!\n";
+        logger::warning("Add rejected: invalid name");
+        return;
+    }
+
+    if (!validation::validEmail(email)) {
+        std::cerr << "Invalid email address!\n";
+        logger::warning("Add rejected: invalid email");
+        return;
+    }
+
+    if (!validation::validDepartment(department)) {
+        std::cerr << "Invalid department!\n";
+        logger::warning("Add rejected: invalid department");
+        return;
+    }
 
     pqxx::work txn(db);
 
@@ -33,8 +62,10 @@ void addStudent(pqxx::connection& db) {
     txn.commit();
 
     std::cout << "Student added successfully!\n";
+    logger::info("Student added successfully");
 }
 
+// List Students
 void listStudents(pqxx::connection& db) {
     pqxx::work txn(db);
 
@@ -44,6 +75,10 @@ void listStudents(pqxx::connection& db) {
     );
 
     std::cout << "\n--- Students List ---\n";
+
+    if (students.empty()) {
+        std::cout << "No students found!\n";
+    }
 
     for (const auto& row : students) {
         std::cout
@@ -55,18 +90,40 @@ void listStudents(pqxx::connection& db) {
     }
 
     txn.commit();
+
+    logger::info("Students listed successfully");
 }
+
+// Update Student
 void updateStudent(pqxx::connection& db) {
     std::string number, email, department;
 
     std::cout << "Student Number: ";
-    std::getline(std::cin, number);
+    if (!std::getline(std::cin, number)) return;
 
     std::cout << "New Email: ";
-    std::getline(std::cin, email);
+    if (!std::getline(std::cin, email)) return;
 
     std::cout << "New Department: ";
-    std::getline(std::cin, department);
+    if (!std::getline(std::cin, department)) return;
+
+    if (!validation::validStudentNumber(number)) {
+        std::cerr << "Invalid student number!\n";
+        logger::warning("Update rejected: invalid student number");
+        return;
+    }
+
+    if (!validation::validEmail(email)) {
+        std::cerr << "Invalid email address!\n";
+        logger::warning("Update rejected: invalid email");
+        return;
+    }
+
+    if (!validation::validDepartment(department)) {
+        std::cerr << "Invalid department!\n";
+        logger::warning("Update rejected: invalid department");
+        return;
+    }
 
     pqxx::work txn(db);
 
@@ -80,21 +137,32 @@ void updateStudent(pqxx::connection& db) {
 
     if (result.affected_rows() > 0) {
         std::cout << "Student updated successfully!\n";
+        logger::info("Student updated successfully");
     } else {
         std::cout << "Student not found!\n";
+        logger::warning("Update failed: student not found");
     }
 }
+
+// Delete Student
 void deleteStudent(pqxx::connection& db) {
     std::string number, confirm;
 
     std::cout << "Student Number: ";
-    std::getline(std::cin, number);
+    if (!std::getline(std::cin, number)) return;
+
+    if (!validation::validStudentNumber(number)) {
+        std::cerr << "Invalid student number!\n";
+        logger::warning("Delete rejected: invalid student number");
+        return;
+    }
 
     std::cout << "Confirm deletion (y/n): ";
-    std::getline(std::cin, confirm);
+    if (!std::getline(std::cin, confirm)) return;
 
-    if (confirm != "y") {
+    if (confirm != "y" && confirm != "Y") {
         std::cout << "Deletion cancelled!\n";
+        logger::info("Student deletion cancelled");
         return;
     }
 
@@ -109,22 +177,31 @@ void deleteStudent(pqxx::connection& db) {
 
     if (result.affected_rows() > 0) {
         std::cout << "Student deleted successfully!\n";
+        logger::info("Student deleted successfully");
     } else {
         std::cout << "Student not found!\n";
+        logger::warning("Delete failed: student not found");
     }
 }
-int main() {
-    try {
-        const char* connection = std::getenv("SIS_DB_CONNECTION");
 
-        if (!connection) {
+// Main Program
+int main() {
+    logger::info("Application started");
+
+    try {
+        const char* connection =
+            std::getenv("SIS_DB_CONNECTION");
+
+        if (!connection || *connection == '\0') {
             std::cerr << "Database configuration missing!\n";
+            logger::error("Database configuration missing");
             return 1;
         }
 
         pqxx::connection db(connection);
 
         std::cout << "Database connected successfully!\n";
+        logger::info("Database connected successfully");
 
         std::string choice;
 
@@ -137,8 +214,9 @@ int main() {
             std::cout << "0. Exit\n";
             std::cout << "Enter choice: ";
 
-            if (!std::getline(std::cin, choice))
+            if (!std::getline(std::cin, choice)) {
                 break;
+            }
 
             try {
                 if (choice == "1") {
@@ -150,19 +228,31 @@ int main() {
                 } else if (choice == "4") {
                     deleteStudent(db);
                 } else if (choice == "0") {
+                    std::cout << "Goodbye!\n";
                     break;
                 } else {
                     std::cout << "Invalid choice!\n";
+                    logger::warning("Invalid menu choice");
                 }
-            } catch (const std::exception& e) {
-                std::cerr << "Operation failed: " << e.what() << '\n';
+
+            } catch (const pqxx::unique_violation&) {
+                std::cerr
+                    << "Student number or email already exists!\n";
+                logger::warning("Duplicate student number or email");
+
+            } catch (const std::exception&) {
+                std::cerr << "Database operation failed!\n";
+                logger::error("Database operation failed");
             }
         }
 
-    } catch (const std::exception& e) {
-        std::cerr << "Database error: " << e.what() << '\n';
+    } catch (const std::exception&) {
+        std::cerr << "Database connection failed!\n";
+        logger::error("Database connection failed");
         return 1;
     }
+
+    logger::info("Application closed");
 
     return 0;
 }

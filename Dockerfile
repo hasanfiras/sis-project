@@ -1,3 +1,4 @@
+
 FROM ubuntu:24.04
 
 RUN apt-get update && apt-get install -y \
@@ -12,8 +13,11 @@ WORKDIR /app
 
 COPY CMakeLists.txt .
 COPY src/ ./src/
+COPY include/ ./include/
+COPY tests/ ./tests/
 
 RUN cmake -S . -B build && \
-    cmake --build build
+    cmake --build build && \
+    ctest --test-dir build --output-on-failure
 
 CMD ["./build/sis"]
